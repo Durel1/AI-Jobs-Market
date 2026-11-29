@@ -3,7 +3,7 @@
 Projet de virtualisation et conteneurisation — 4A.
 
 Application Web d'analyse d'offres d'emploi en intelligence artificielle,
-déployée avec Docker Compose.
+déployée avec Docker Compose et, pour le bonus, dans un cluster Kubernetes local Kind.
 
 ## Fonctionnalités
 
@@ -40,7 +40,7 @@ L'application contacte la base avec le nom de service mongodb.
 Le volume mongo_data conserve les données.
 Seul le port Web est publié, sur 127.0.0.1:8501.
 
-## Premier lancement
+## Premier lancement avec Docker Compose
 
 Exécuter les commandes depuis le dossier contenant compose.yaml.
 
@@ -195,11 +195,88 @@ Les analyses sont descriptives et ne démontrent pas de causalité.
 Le modèle est détaillé dans [database/modele.md](database/modele.md).
 Les tests sont documentés dans [rapport/tests.md](rapport/tests.md).
 
+## Déploiement Kubernetes (bonus)
+
+Le dossier [k8s/](k8s/README.md) propose un second déploiement de la même
+application. Il réutilise les Dockerfiles, le CSV et les scripts d'import.
+Docker Compose reste disponible pour la solution principale.
+
+Prérequis supplémentaires : Kind 0.33.0, kubectl compatible avec Kubernetes
+1.36.4 et PowerShell. Docker Desktop doit fonctionner en mode conteneurs Linux.
+
+### Choisir le bon terminal sous Windows
+
+Les pipelines avec Tee-Object doivent être exécutés dans PowerShell.
+Depuis CMD/Cmder, entrer d'abord dans PowerShell :
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass
+```
+
+Le prompt doit commencer par PS. Dans ce terminal, à la racine du dépôt :
+
+```powershell
+.\k8s\run.ps1 -Action Deploy
+.\k8s\run.ps1 -Action Verify | Tee-Object -FilePath .\rapport\preuves_k8s_verification.txt
+.\k8s\run.ps1 -Action Reimport | Tee-Object -FilePath .\rapport\preuves_k8s_reimport.txt
+.\k8s\run.ps1 -Action Resilience | Tee-Object -FilePath .\rapport\preuves_k8s_resilience.txt
+.\k8s\run.ps1 -Action Persistence | Tee-Object -FilePath .\rapport\preuves_k8s_persistance.txt
+```
+
+Exécuter une commande à la fois et interrompre la séquence en cas d'échec.
+Le script cible explicitement le contexte kind-ai-jobs et le namespace ai-jobs.
+Il ne supprime pas le PVC pour contourner une erreur d'authentification.
+
+Après les tests, ouvrir un autre terminal :
+
+```powershell
+kubectl --context kind-ai-jobs -n ai-jobs port-forward service/streamlit 8502:8501 --address 127.0.0.1
+```
+
+Ouvrir http://localhost:8502 et garder le port-forward actif.
+Le port 8502 permet de conserver Compose sur 8501. Après recréation du Pod
+Streamlit, le tunnel peut devoir être relancé.
+
+### Validation et stockage
+
+La réussite des vérifications a été confirmée globalement par Kenfack Durel
+le 29 novembre 2026. Les journaux détaillés et les captures Kubernetes de son PC
+ne sont pas encore versionnés dans cette révision. Le suivi distingue cette
+confirmation des preuves directement consultables :
+[rapport/tests_kubernetes.md](rapport/tests_kubernetes.md).
+
+Les données sont conservées dans le PVC mongodb-data lors de la recréation du
+Pod MongoDB. Le cluster a un seul nœud et une réplique par composant : il ne
+fournit pas de haute disponibilité multi-nœuds. La suppression du cluster ou
+du namespace n'est pas couverte par ce test de persistance.
+
+Pour arrêter temporairement les composants tout en conservant le PVC :
+
+```powershell
+kubectl --context kind-ai-jobs -n ai-jobs scale deployment/streamlit --replicas=0
+kubectl --context kind-ai-jobs -n ai-jobs scale deployment/mongodb --replicas=0
+```
+
+La procédure de reprise et le diagnostic sont dans [k8s/README.md](k8s/README.md).
+
 ## Rapport final
 
-- [Rapport PDF de 20 pages](rapport/Rapport_Projet_Docker_4A.pdf)
+- [Rapport PDF : 20 pages et 3 pages d’annexes Kubernetes](rapport/Rapport_Projet_Docker_4A.pdf)
 - [Source Markdown du rapport](rapport/Rapport_Projet_Docker_4A.md)
 - [Vérification finale](rapport/verification_finale.md)
 
 Réalisation individuelle : Kenfack Durel, ESIEA, 4A, 2026-2027.
 Cours : Virtualisation et conteneurisation. Enseignant : Mr. TRAORE.
+
+
+## Export de la remise
+
+Depuis la branche contenant la version finale, avec un dossier de travail propre :
+
+```bash
+git archive --format=zip --output=../AI-Jobs-Market-final.zip HEAD
+```
+
+L'export contient uniquement les fichiers suivis dans le commit : vérifier que
+le rapport actualisé et les preuves réelles y figurent. Le fichier .env local et
+le répertoire .git ne sont pas requis pour la remise et ne doivent pas être ajoutés.
