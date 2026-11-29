@@ -1,6 +1,6 @@
 # AI Jobs Market 2025–2026
 
-Projet de virtualisation et conteneurisation - 4A.
+Projet de virtualisation et conteneurisation — 4A.
 
 Application Web d'analyse d'offres d'emploi en intelligence artificielle,
 déployée avec Docker Compose et, pour le bonus, dans un cluster Kubernetes local Kind.
@@ -263,7 +263,6 @@ La procédure de reprise et le diagnostic sont dans [k8s/README.md](k8s/README.m
 
 - [Rapport PDF : 20 pages et 3 pages d’annexes Kubernetes](rapport/Rapport_Projet_Docker_4A.pdf)
 - [Source Markdown du rapport](rapport/Rapport_Projet_Docker_4A.md)
-- [Vérification finale](rapport/verification_finale.md)
 
 Réalisation individuelle : Kenfack Durel, ESIEA, 4A, 2026-2027.
 Cours : Virtualisation et conteneurisation. Enseignant : Mr. TRAORE.

@@ -6,9 +6,11 @@ Ce dossier s'ajoute à la racine du dépôt ; il ne remplace pas la solution Com
 
 ## État de validation
 
-Les fichiers sont préparés et contrôlés statiquement. Le cluster, les images et
-les scripts PowerShell doivent encore être exécutés sur le PC Windows de Durel.
-Aucun résultat d'exécution Kubernetes n'est affirmé avant ces vérifications.
+Implémentation ajoutée dans le commit 495cefd. La réussite a été confirmée
+globalement par l'auteur le 29 novembre 2026. Les journaux et captures Kubernetes
+de son PC restent à joindre ; voir [le suivi des tests](../rapport/tests_kubernetes.md).
+Les contrôles statiques ne sont pas présentés comme une exécution de Kubernetes
+dans l'environnement de rédaction.
 
 ## Prérequis
 
@@ -63,7 +65,14 @@ séparément les identifiants, le DNS et les données.
 
 ## 1. Déployer
 
-Dans un terminal PowerShell ouvert à la racine du dépôt :
+Depuis CMD/Cmder, ouvrir d'abord une session PowerShell :
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass
+```
+
+Le prompt doit commencer par PS. Toute la ligne contenant un pipeline vers
+Tee-Object doit être interprétée par PowerShell. Dans ce terminal à la racine du dépôt :
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\k8s\run.ps1 -Action Deploy

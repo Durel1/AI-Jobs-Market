@@ -1,2 +1,10 @@
-SHA-256 du CSV original
+SHA-256 du CSV, selon les fins de ligne
+
+Representation LF (fichier suivi par GitHub) :
+6ae7bc7bf724250cd8c977f86b620128318070a23cb0b17340e58d2321f7864e  data/ai_jobs_market_2025_2026.csv
+
+Representation CRLF (copie Windows d'origine) :
 0b4a85c42e2f3df20e72c8727e011600c877d49d6a9ce9728dab0570ebec5418  data/ai_jobs_market_2025_2026.csv
+
+Ces representations contiennent les memes cellules CSV. La conversion des fins
+de ligne change les octets et donc l'empreinte, sans changer les donnees.

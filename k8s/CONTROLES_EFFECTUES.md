@@ -13,3 +13,11 @@ Limite : absence de Docker, kubectl et PowerShell dans l'environnement de prépa
 Les scripts PowerShell n'ont donc pas été exécutés et les manifestes n'ont pas été
 validés par un serveur Kubernetes. Les tests d'intégration et la vérification du
 dashboard doivent être réalisés sur le PC Windows avant de déclarer le bonus terminé.
+
+
+## État après confirmation de l'auteur
+
+Le 29 novembre 2026, l'auteur a confirmé globalement la réussite et demandé
+la finalisation. Cette déclaration est consignée dans rapport/tests_kubernetes.md.
+Les journaux et captures Kubernetes ne sont pas encore versionnés : aucun
+résultat chiffré observé, UID de Pod ou capture n'a été fabriqué pour les remplacer.

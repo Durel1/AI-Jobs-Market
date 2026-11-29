@@ -1,7 +1,9 @@
 # Déploiement complémentaire avec Kubernetes
 
-Texte technique prêt à intégrer au rapport après adaptation aux résultats observés.
-L'exécution n'a pas encore été validée sur le PC de réalisation.
+Déploiement complémentaire intégré au rapport final (annexes A à C).
+La réussite a été confirmée globalement par l'auteur le 29 novembre 2026.
+Les journaux et captures Kubernetes de son PC restent à joindre au dépôt ;
+la présente description n'invente aucune sortie d'exécution.
 
 ## Objectif et choix
 
@@ -63,8 +65,8 @@ une lecture authentifiée de MongoDB depuis son Pod.
 La validation attendue comporte le contrôle des ressources, de l'import, des KPI,
 des filtres, du réimport et des nouveaux UID après suppression des Pods. Pour la
 persistance, l'import ne doit pas être relancé entre la suppression de MongoDB
-et la lecture des 1 500 documents. Les résultats réels et les preuves sont à
-renseigner dans tests_kubernetes.md avant de conclure à la réussite du bonus.
+et la lecture des 1 500 documents. La confirmation de l'auteur et l'état des preuves détaillées sont
+consignés séparément dans tests_kubernetes.md.
 
 ## Limites
 

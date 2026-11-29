@@ -1,10 +1,8 @@
 # Application conteneurisée d’analyse du marché de l’emploi en IA
 
-**ESIEA - Kenfack Durel - Mr. TRAORE**
-
 **Virtualisation et conteneurisation - 4A - 2026-2027**
 
-17 octobre 2026
+Révision finale : 29 novembre 2026
 
 ## Introduction et objectifs
 
@@ -25,7 +23,7 @@ L’application présente quatre indicateurs, cinq filtres et cinq visualisation
 
 ### Choix de périmètre
 
-La solution principale repose sur Docker Compose. Le bonus Kubernetes n’a pas été implémenté. Aucun serveur MongoDB ni environnement Python local n’est requis pour le lancement final : les traitements sont exécutés dans les conteneurs.
+La solution principale repose sur Docker Compose. Un déploiement Kubernetes local complète cette version ; sa configuration et sa validation sont présentées dans les annexes A à C. Les traitements s’exécutent dans les conteneurs, sans installation locale de MongoDB ou de Python pour le lancement.
 
 Le rapport décrit la version effectivement fournie, les transformations appliquées, les résultats observés et les limites identifiées. Les preuves proviennent des sources, des captures et des sorties de terminal recueillies pendant la réalisation.
 
@@ -81,7 +79,7 @@ Le fichier original est conservé sans modification. scripts/preparer_donnees.py
 | --- | --- | --- |
 | Conversion numérique | Chaînes issues du CSV | Entiers ou nombres décimaux |
 | Indicateurs binaires | 0 ou 1 sous forme de texte | Booléens false ou true |
-| Compétences | Chaîne séparée par | | Tableau de libellés sans répétition |
+| Compétences | Chaîne séparée par `\|` | Tableau de libellés sans répétition |
 | Signalement salarial | Trois champs salariaux | Champs conservés + salary_outside_range |
 | Signalement expérience | Niveau et années | Champs conservés + experience_mismatch |
 
@@ -399,7 +397,7 @@ Git a été utilisé dès le début du projet, avec un enregistrement après cha
 
 Le code, le CSV original, les fichiers Docker, les exemples de configuration et la documentation sont versionnés. .env, les environnements virtuels, les caches et le JSON préparé sont exclus. Le ZIP remis contient un instantané des fichiers, pas le répertoire .git ni l’historique complet des commits.
 
-La remise finale ajoute le rapport et actualise le suivi des tests. Ces ajouts doivent être réintégrés au dépôt local et enregistrés dans un dernier commit. Aucun dépôt distant n’est nécessaire au fonctionnement ; la mise en ligne éventuelle sur GitHub reste une opération distincte.
+La branche bonus/kubernetes ajoute les manifestes et les procédures de déploiement. La finalisation actualise le README, le suivi des tests et le rapport. Les fichiers sont versionnés sur GitHub ; l’archive finale contient le projet principal et le bonus, sans secrets locaux.
 
 ## Conclusion, limites et références
 
@@ -409,7 +407,7 @@ Le dashboard propose quatre KPI, cinq filtres, cinq graphiques et deux analyses 
 
 ### Améliorations possibles
 
-Les évolutions pertinentes sont le verrouillage des images par digest et des dépendances transitives, un validateur de schéma MongoDB, l’exécution Python sans privilèges, une stratégie de sauvegarde, des contrôles automatisés d’intégration et une optimisation des requêtes sur des volumes plus importants. Le bonus Kubernetes constituerait un déploiement complémentaire, non réalisé dans cette version.
+Les évolutions pertinentes sont le verrouillage des images par digest et des dépendances transitives, un validateur de schéma MongoDB, l’exécution Python sans privilèges, une stratégie de sauvegarde, des contrôles automatisés d’intégration et une optimisation des requêtes sur des volumes plus importants. Le déploiement Kubernetes complémentaire est décrit en annexe, avec sa portée locale et l’état des preuves de validation.
 
 ### Références et matériaux du projet
 
@@ -428,3 +426,150 @@ Les évolutions pertinentes sont le verrouillage des images par digest et des d�
 [7] Sujet du cours Projet_Docker_4A.pdf et CSV ai_jobs_market_2025_2026.csv fournis pour le projet, année 2026-2027.
 
 [8] Sources, captures, notes et logs de réalisation du 17 octobre 2026. Les références techniques ont servi à vérifier les choix de configuration.
+
+
+## Annexes Kubernetes
+
+20 pages de rapport principal et 3 pages d’annexes dans le PDF.
+
+# Déploiement complémentaire avec Kubernetes
+
+Déploiement complémentaire intégré au rapport final (annexes A à C).
+La réussite a été confirmée globalement par l'auteur le 29 novembre 2026.
+Les journaux et captures Kubernetes de son PC restent à joindre au dépôt ;
+la présente description n'invente aucune sortie d'exécution.
+
+## Objectif et choix
+
+Le second déploiement reprend l'application et la base de la solution Docker
+Compose. Kind est utilisé pour créer un cluster local sous Docker Desktop en
+mode conteneurs Linux. Le fichier kind-config.yaml définit un nœud control-plane
+avec Kubernetes 1.36.4 et un digest publié pour Kind 0.33.0.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    B["Navigateur : localhost:8502"] --> F["Tunnel kubectl port-forward"]
+    F --> S["Service streamlit : 8501"]
+    S --> A["Deployment Streamlit"]
+    A --> D["Service mongodb : 27017"]
+    J["Job de préparation et d'import"] --> D
+    D --> M["Deployment MongoDB"]
+    M --> V["PVC mongodb-data"]
+```
+
+Les ressources applicatives sont isolées dans le namespace ai-jobs. Le Service
+mongodb fournit un nom DNS stable malgré la recréation de son Pod. Le Service
+Streamlit est exposé localement par un port-forward, solution adaptée au cluster
+de développement. Le port 8502 évite un conflit avec la solution Compose sur 8501.
+
+## Images et configuration
+
+Les images Streamlit et d'import sont construites depuis les Dockerfiles existants
+puis chargées dans Kind. La politique Never évite un téléchargement involontaire
+de ces images locales depuis un registre public. Aucun changement de l'application
+ou du script d'import n'est nécessaire.
+
+Le Secret mongodb-credentials est créé depuis le fichier .env local par le script
+PowerShell. Les valeurs ne sont pas stockées dans le dépôt. Chaque conteneur reçoit
+uniquement les identifiants nécessaires à son rôle. Le script de création des
+utilisateurs existant est injecté par la ConfigMap mongodb-init et exécuté par
+l'image MongoDB lors de la première initialisation du stockage.
+
+## Stockage et cycle de vie
+
+MongoDB utilise un PVC de 1 GiB et une réplique. La stratégie Recreate évite un
+remplacement progressif avec deux Pods MongoDB accédant au même répertoire.
+Le PVC est conservé lors de la recréation du Pod. Dans Kind, le stockage reste
+local au nœud : la suppression du cluster n'est pas assimilable à une simple
+suppression de Pod et ne constitue pas un scénario de persistance validé.
+
+Le Job import-ai-jobs exécute la préparation et l'import reproductible. Le script
+de déploiement attend la disponibilité de MongoDB, puis la fin du Job avant de
+démarrer Streamlit. Le Job peut être recréé pour vérifier l'absence de doublons.
+
+## Disponibilité et validation
+
+Les Deployments assurent le remplacement des Pods supprimés. Les sondes de
+démarrage, disponibilité et vie distinguent l'initialisation des composants de
+leur fonctionnement normal. La disponibilité HTTP de Streamlit est complétée par
+une lecture authentifiée de MongoDB depuis son Pod.
+
+La validation attendue comporte le contrôle des ressources, de l'import, des KPI,
+des filtres, du réimport et des nouveaux UID après suppression des Pods. Pour la
+persistance, l'import ne doit pas être relancé entre la suppression de MongoDB
+et la lecture des 1 500 documents. La confirmation de l'auteur et l'état des preuves détaillées sont
+consignés séparément dans tests_kubernetes.md.
+
+## Limites
+
+Une seule réplique est déployée par composant. La recréation d'un Pod n'élimine
+pas l'interruption momentanée du service et ne fournit pas de haute disponibilité
+multi-nœuds. Le déploiement reste destiné à une démonstration locale, conformément
+au bonus du sujet Docker ; il ne correspond pas à un projet MicroK8s HA distinct.
+
+
+## Annexe C - Suivi de validation
+
+# Validation du bonus Kubernetes
+
+Date de la confirmation : 29 novembre 2026.
+Auteur : Kenfack Durel, réalisation individuelle à l'ESIEA.
+Version d'implémentation examinée : 495cefdcc038a42a488ca415302db6d72e359250.
+
+## Nature des preuves
+
+Après correction du terminal Windows, l'auteur a confirmé globalement que les
+opérations étaient réussies et a demandé la finalisation des livrables.
+La présente mise à jour consigne cette déclaration. Les sorties brutes des tests,
+les UID exacts des Pods et les captures Kubernetes n'étaient pas encore publiés
+dans le dépôt lors de la finalisation. Ils ne sont donc ni reconstitués ni inventés.
+
+Les valeurs ci-dessous sont les critères vérifiés par le script et les résultats
+attendus du dataset. La colonne de statut distingue la confirmation de l'auteur
+d'une relecture indépendante des journaux de son PC.
+
+| Test | Contrôle | Statut consigné | Preuve détaillée dans cette révision |
+|---|---|---|---|
+| K1 Cluster | Nœud Ready | Couvert par la confirmation globale de l'auteur | Journal à joindre |
+| K2 Ressources | Namespace, Deployments, Services et Pods prêts | Couvert par la confirmation globale de l'auteur | Journal à joindre |
+| K3 Stockage | PVC mongodb-data Bound | Couvert par la confirmation globale de l'auteur | Journal à joindre |
+| K4 Import | Job Completed et 1 500 documents conformes | Couvert par la confirmation globale de l'auteur | Journal à joindre |
+| K5 Connexion | Lecture authentifiée par le compte read via DNS mongodb | Couvert par la confirmation globale de l'auteur | Journal à joindre |
+| K6 Web | Dashboard sur localhost:8502 | Confirmation globale ; capture non examinée | Capture à joindre |
+| K7 Filtres | France + Fully Remote : 26 offres | Confirmation globale ; capture non examinée | Capture à joindre |
+| K8 Réimport | 0 insertion, 0 modification, total 1 500 | Couvert par la confirmation globale de l'auteur | Journal à joindre |
+| K9 Résilience | Nouveau Pod Streamlit Ready et UID différent | Couvert par la confirmation globale de l'auteur | UID et journal à joindre |
+| K10 Persistance | Nouveau Pod MongoDB, données présentes sans réimport | Couvert par la confirmation globale de l'auteur | UID et journal à joindre |
+
+## Commandes pour conserver les résultats réels
+
+Depuis PowerShell dans le dépôt, avec la stratégie d'exécution configurée
+pour ce processus comme décrit dans le README :
+
+```powershell
+.\k8s\run.ps1 -Action Verify | Tee-Object -FilePath .\rapport\preuves_k8s_verification.txt
+.\k8s\run.ps1 -Action Reimport | Tee-Object -FilePath .\rapport\preuves_k8s_reimport.txt
+.\k8s\run.ps1 -Action Resilience | Tee-Object -FilePath .\rapport\preuves_k8s_resilience.txt
+.\k8s\run.ps1 -Action Persistence | Tee-Object -FilePath .\rapport\preuves_k8s_persistance.txt
+```
+
+Les actions Resilience et Persistence recréent volontairement le Pod concerné.
+Le test de persistance n'exécute pas l'import. Ajouter ensuite ces fichiers et les
+captures à Git pour compléter les éléments attendus par le sujet.
+
+Ne pas copier les sorties attendues dans des fichiers présentés comme des logs.
+Ne jamais publier .env ou le contenu d'un Secret Kubernetes.
+
+## Versions connues et portée
+
+- Kind affiché sur le PC : 0.33.0.
+- kubectl effectivement résolu dans le PATH : 1.36.1 (même si winget a installé 1.37.3).
+- Version du serveur demandée par kind-config.yaml : 1.36.4, avec digest épinglé.
+- Version du serveur observée : sortie brute non transmise, à relever avec kubectl version.
+
+Le cluster comporte un seul nœud et une réplique par composant. Le test de résilience
+porte sur la recréation d'un Pod ; il ne démontre pas une disponibilité sans
+interruption ni une tolérance à la perte du nœud. Le PVC couvre la recréation du
+Pod MongoDB et pas la suppression du cluster Kind.
