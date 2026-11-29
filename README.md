@@ -1,6 +1,6 @@
 # AI Jobs Market 2025–2026
 
-Projet de virtualisation et conteneurisation — 4A.
+Projet de virtualisation et conteneurisation - 4A.
 
 Application Web d'analyse d'offres d'emploi en intelligence artificielle,
 déployée avec Docker Compose et, pour le bonus, dans un cluster Kubernetes local Kind.
